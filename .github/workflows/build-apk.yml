@@ -34,7 +34,7 @@ jobs:
       - run: |
           cd src
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          bash tooling/build-apk.sh
+          bash tooling/build-apk.sh --side
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-go-apk
