@@ -1,0 +1,21 @@
+name: Publish APK
+on: workflow_dispatch
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dsh-go-apk
+          run-id: 51937109241
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mod-20261226
+          name: DSH Go mod 2026-12-26
+          files: out/app-arm64-release.apk
+          body: DSH Go 2.3.3 关于页作者署名修改版
