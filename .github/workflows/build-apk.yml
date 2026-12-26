@@ -1,0 +1,43 @@
+name: Build DSH Go APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.7'
+      - name: Patch
+        run: |
+          set -e
+          git init src && cd src
+          git remote add origin https://github.com/ccch1mneyyy/dsh-Go.git
+          git fetch --depth 1 origin 9a2c6fe1f1323c2e1cf013cd44e453a0ef8190f2
+          git checkout FETCH_HEAD
+          sed -i "s/title: AppInfo.author,/title: '雾岛Ai专属版权侵权必究',/" app/lib/ui/settings/about_page.dart
+          cd ..
+          curl -fL -o /tmp/dsh.apk https://github.com/ccch1mneyyy/dsh-Go/releases/download/v2.3.3/dsh-go-2.3.3-arm64.apk
+          unzip -q -o /tmp/dsh.apk -d /tmp/apk
+          mkdir -p src/runtime/out/arm64-v8a/assets src/runtime/out/arm64-v8a/jniLibs/arm64-v8a src/app/assets/companion
+          cp -r /tmp/apk/assets/runtime src/runtime/out/arm64-v8a/assets/
+          cp /tmp/apk/lib/arm64-v8a/libproot.so /tmp/apk/lib/arm64-v8a/libproot-loader.so /tmp/apk/lib/arm64-v8a/libtalloc.so /tmp/apk/lib/arm64-v8a/libandroid-shmem.so src/runtime/out/arm64-v8a/jniLibs/arm64-v8a/
+          cp /tmp/apk/assets/flutter_assets/assets/companion/whale-girl.zip src/app/assets/companion/
+      - name: Android SDK
+        run: |
+          S=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $S --licenses >/dev/null || true
+          $S "platforms;android-36" "platforms;android-35" "platforms;android-34" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Build
+        run: |
+          cd src
+          bash tooling/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-apk
+          path: src/app/build/app/outputs/flutter-apk/app-arm64-release.apk
